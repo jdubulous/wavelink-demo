@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>WaveLink - WhatsApp Automation Platform</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:system-ui,-apple-system,sans-serif;background:#060d1a;color:#e2e8f0;min-height:100vh;}
+
+.header{background:#0a1628;border-bottom:1px solid rgba(37,211,102,0.2);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;}
+.app-name{font-size:22px;font-weight:800;color:#fff;letter-spacing:-0.5px;}
+.app-name span{color:#25D366;}
+.app-tag{font-size:12px;color:#4a5568;background:#0d1a2e;padding:3px 10px;border-radius:20px;border:1px solid #1e3a5f;margin-left:12px;}
+.live-badge{display:flex;align-items:center;gap:6px;background:rgba(37,211,102,0.08);border:1px solid rgba(37,211,102,0.25);border-radius:20px;padding:6px 14px;font-size:12px;color:#25D366;font-weight:600;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#25D366;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+
+.tabs{display:flex;background:#0a1628;border-bottom:1px solid rgba(37,211,102,0.1);padding:0 28px;}
+.tab{background:none;border:none;color:#4a5568;padding:14px 20px;cursor:pointer;font-size:13px;font-weight:600;border-bottom:2px solid transparent;transition:all 0.2s;letter-spacing:0.2px;}
+.tab:hover{color:#94a3b8;}
+.tab.active{color:#25D366;border-bottom-color:#25D366;}
+
+.panel{display:none;padding:28px;animation:fadeIn 0.2s ease;}
+.panel.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+.section-title{font-size:18px;font-weight:700;color:#fff;}
+.section-sub{font-size:13px;color:#4a5568;margin-top:3px;}
+
+/* ---- TAB 1: JOURNEY ---- */
+.journey-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.btn-sim{background:#25D366;color:#000;border:none;padding:10px 22px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s;}
+.btn-sim:hover{background:#1fb356;transform:translateY(-1px);}
+.btn-sim:disabled{background:#1a3d28;color:#3a6645;cursor:not-allowed;transform:none;}
+
+.timeline{display:flex;align-items:flex-start;margin-bottom:28px;position:relative;}
+.tl-node{display:flex;flex-direction:column;align-items:center;cursor:pointer;flex:1;position:relative;}
+.tl-node:not(:last-child)::after{content:'';position:absolute;top:15px;left:50%;width:100%;height:2px;background:#1e3a5f;z-index:0;transition:background 0.3s;}
+.tl-node.done::after,.tl-node.active::after{background:#25D366;}
+.tl-circle{width:30px;height:30px;border-radius:50%;border:2px solid #1e3a5f;background:#0d1a2e;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#4a5568;position:relative;z-index:1;transition:all 0.3s;}
+.tl-node.done .tl-circle{border-color:#25D366;background:rgba(37,211,102,0.12);color:#25D366;}
+.tl-node.active .tl-circle{border-color:#25D366;background:#25D366;color:#000;box-shadow:0 0 18px rgba(37,211,102,0.5);}
+.tl-node:hover .tl-circle{border-color:#25D366;}
+.tl-label{font-size:11px;color:#4a5568;margin-top:7px;text-align:center;font-weight:500;white-space:nowrap;}
+.tl-node.active .tl-label{color:#25D366;}
+.tl-day{font-size:10px;color:#1e3a5f;margin-top:2px;text-align:center;}
+
+.journey-body{display:flex;gap:24px;align-items:flex-start;}
+.journey-left{flex:1;min-width:0;}
+.journey-right{width:285px;flex-shrink:0;}
+
+.stage-card{background:#0d1a2e;border:1px solid rgba(37,211,102,0.15);border-radius:12px;padding:20px;margin-bottom:16px;}
+.stage-title{font-size:15px;font-weight:700;color:#fff;margin-bottom:14px;}
+.stage-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;}
+.stage-row-lbl{font-size:11px;color:#4a5568;width:80px;flex-shrink:0;text-transform:uppercase;letter-spacing:0.5px;padding-top:1px;}
+.stage-row-val{font-size:13px;color:#94a3b8;}
+.tag-pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;border:1px solid;}
+.meta-check{display:flex;align-items:center;gap:8px;background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.18);border-radius:8px;padding:9px 12px;font-size:12px;color:#25D366;margin-top:8px;}
+
+.stack-card{background:#0d1a2e;border:1px solid #1e3a5f;border-radius:12px;padding:16px;}
+.stack-label{font-size:11px;color:#4a5568;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;}
+.stack-pills{display:flex;flex-wrap:wrap;gap:8px;}
+.stack-pill{background:#0a1628;border:1px solid #1e3a5f;border-radius:6px;padding:5px 12px;font-size:12px;color:#94a3b8;}
+
+/* Phone */
+.phone-wrap{display:flex;flex-direction:column;align-items:center;}
+.phone{width:268px;border-radius:36px;border:8px solid #1a2744;background:#1a2744;overflow:hidden;box-shadow:0 28px 64px rgba(0,0,0,0.6);}
+.phone-header{background:#128C7E;padding:10px 14px;display:flex;align-items:center;gap:10px;}
+.phone-avatar{width:36px;height:36px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#000;flex-shrink:0;}
+.phone-name{font-size:14px;font-weight:700;color:#fff;}
+.phone-status{font-size:11px;color:rgba(255,255,255,0.65);}
+.phone-msgs{height:370px;overflow-y:auto;padding:10px 8px;background:#0d1417;display:flex;flex-direction:column;gap:5px;scroll-behavior:smooth;}
+.phone-msgs::-webkit-scrollbar{width:3px;}
+.phone-msgs::-webkit-scrollbar-thumb{background:#1e3a5f;border-radius:2px;}
+.msg{max-width:88%;padding:8px 11px;font-size:12px;line-height:1.55;animation:msgIn 0.25s ease;}
+.msg.bot{background:#005C4B;color:#e9ecef;align-self:flex-end;border-radius:12px 12px 0 12px;}
+.msg.user{background:#1f2d3d;color:#e9ecef;align-self:flex-start;border-radius:12px 12px 12px 0;}
+.msg-time{font-size:10px;color:rgba(255,255,255,0.38);text-align:right;margin-top:2px;}
+.msg.bot .msg-time::after{content:" vv";color:#53bdeb;font-size:9px;}
+.typing{display:none;align-self:flex-end;background:#005C4B;padding:10px 14px;border-radius:12px 12px 0 12px;}
+.typing.show{display:flex;gap:4px;align-items:center;}
+.tdot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.55);animation:tdot 1.4s infinite;}
+.tdot:nth-child(2){animation-delay:0.2s;}
+.tdot:nth-child(3){animation-delay:0.4s;}
+@keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:0.45;}30%{transform:translateY(-6px);opacity:1;}}
+@keyframes msgIn{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
+.phone-input-bar{background:#1f2c34;padding:8px 12px;display:flex;align-items:center;gap:8px;}
+.phone-input-box{flex:1;background:#2a3942;border-radius:20px;padding:7px 12px;font-size:12px;color:#4a5568;}
+
+/* ---- TAB 2: SEGMENTATION ---- */
+.seg-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.btn-reengage{background:none;border:1px solid #ef4444;color:#ef4444;padding:9px 20px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;}
+.btn-reengage:hover{background:rgba(239,68,68,0.08);}
+.seg-board{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.seg-col{background:#0d1a2e;border-radius:12px;border:1px solid #1e3a5f;padding:16px;}
+.seg-col-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.seg-col-title{font-size:13px;font-weight:700;}
+.seg-count{background:#0a1628;border-radius:20px;padding:2px 9px;font-size:11px;color:#4a5568;border:1px solid #1e3a5f;}
+.aff-card{background:#0a1628;border:1px solid #1e3a5f;border-radius:9px;padding:11px 13px;margin-bottom:8px;transition:all 0.3s;}
+.aff-card.firing{border-color:#ef4444;background:rgba(239,68,68,0.07);transform:scale(1.02);}
+.aff-name{font-size:13px;font-weight:600;color:#fff;margin-bottom:4px;}
+.aff-meta{font-size:11px;color:#4a5568;line-height:1.8;}
+.aff-seq{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;background:rgba(37,211,102,0.1);color:#25D366;border:1px solid rgba(37,211,102,0.2);margin-top:4px;}
+.aff-seq.risk{background:rgba(239,68,68,0.1);color:#ef4444;border-color:rgba(239,68,68,0.2);}
+.aff-seq.warn{background:rgba(245,158,11,0.1);color:#f59e0b;border-color:rgba(245,158,11,0.2);}
+.aff-rev{font-size:12px;font-weight:700;color:#25D366;float:right;margin-top:1px;}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:#0d1a2e;border:1px solid rgba(37,211,102,0.3);border-radius:10px;padding:14px 20px;font-size:13px;color:#25D366;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,0.4);z-index:9999;transform:translateY(80px);opacity:0;transition:all 0.3s;}
+.toast.show{transform:translateY(0);opacity:1;}
+
+/* ---- TAB 3: BROADCAST ---- */
+.bc-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+.bc-panel{background:#0d1a2e;border:1px solid #1e3a5f;border-radius:12px;padding:22px;}
+.bc-title{font-size:14px;font-weight:700;color:#fff;margin-bottom:16px;}
+.ao-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid #1e3a5f;margin-bottom:8px;cursor:pointer;transition:all 0.2s;}
+.ao-item:hover{border-color:rgba(37,211,102,0.3);}
+.ao-item.sel{border-color:#25D366;background:rgba(37,211,102,0.05);}
+.ao-radio{width:14px;height:14px;border-radius:50%;border:2px solid #1e3a5f;flex-shrink:0;transition:all 0.2s;}
+.ao-item.sel .ao-radio{border-color:#25D366;background:#25D366;}
+.ao-lbl{font-size:13px;color:#94a3b8;flex:1;}
+.ao-item.sel .ao-lbl{color:#e2e8f0;}
+.ao-cnt{font-size:12px;color:#4a5568;}
+.recipient-bar{background:rgba(37,211,102,0.07);border:1px solid rgba(37,211,102,0.18);border-radius:8px;padding:11px 14px;margin-top:14px;display:flex;align-items:center;justify-content:space-between;}
+.recipient-num{font-size:20px;font-weight:800;color:#25D366;}
+.recipient-lbl{font-size:11px;color:#4a5568;margin-top:1px;}
+.tmpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;}
+.tmpl-card{background:#0a1628;border:1px solid #1e3a5f;border-radius:8px;padding:10px;cursor:pointer;transition:all 0.2s;}
+.tmpl-card:hover,.tmpl-card.sel{border-color:#25D366;background:rgba(37,211,102,0.05);}
+.tmpl-card-name{font-size:12px;font-weight:600;color:#94a3b8;}
+.tmpl-card.sel .tmpl-card-name{color:#25D366;}
+.tmpl-card-tag{font-size:10px;color:#4a5568;margin-top:2px;}
+.compliance-block{margin-bottom:14px;}
+.cc-item{display:flex;align-items:center;gap:8px;font-size:12px;color:#25D366;margin-bottom:7px;}
+.cc-icon{width:18px;height:18px;border-radius:50%;background:rgba(37,211,102,0.12);border:1px solid rgba(37,211,102,0.25);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;}
+.msg-preview{background:#0a1628;border:1px solid #1e3a5f;border-radius:10px;padding:14px;font-size:13px;color:#94a3b8;line-height:1.65;margin-bottom:16px;min-height:90px;}
+.msg-preview .hl{color:#25D366;font-weight:600;}
+.btn-send{width:100%;background:#25D366;color:#000;border:none;padding:13px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.2s;}
+.btn-send:hover{background:#1fb356;}
+.prog-wrap{display:none;margin-top:14px;}
+.prog-wrap.show{display:block;}
+.prog-bg{background:#1e3a5f;border-radius:4px;height:7px;margin-bottom:7px;}
+.prog-fill{height:7px;border-radius:4px;background:#25D366;width:0;transition:width 0.06s linear;}
+.prog-text{font-size:12px;color:#25D366;text-align:center;}
+
+/* ---- TAB 4: PERFORMANCE ---- */
+.metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.metric-card{background:#0d1a2e;border:1px solid #1e3a5f;border-radius:12px;padding:20px;}
+.metric-card.hi{border-color:rgba(37,211,102,0.3);background:rgba(37,211,102,0.04);}
+.metric-val{font-size:34px;font-weight:800;color:#fff;margin-bottom:4px;}
+.metric-card.hi .metric-val{color:#25D366;}
+.metric-lbl{font-size:12px;color:#4a5568;margin-bottom:8px;}
+.metric-trend{font-size:12px;font-weight:600;}
+.trend-up{color:#25D366;}
+
+.ba-section{background:#0d1a2e;border:1px solid #1e3a5f;border-radius:12px;padding:22px;margin-bottom:20px;}
+.ba-head{font-size:14px;font-weight:700;color:#fff;margin-bottom:18px;}
+.ba-row{margin-bottom:18px;}
+.ba-row-header{display:flex;justify-content:space-between;font-size:13px;color:#94a3b8;margin-bottom:8px;}
+.ba-bars{display:flex;flex-direction:column;gap:5px;}
+.ba-bar-row{display:flex;align-items:center;gap:10px;}
+.ba-bar-label{font-size:11px;color:#4a5568;width:42px;text-align:right;flex-shrink:0;}
+.ba-bar-bg{flex:1;background:#121e35;border-radius:3px;height:11px;}
+.ba-bar-fill{height:11px;border-radius:3px;}
+.ba-bar-pct{font-size:11px;width:34px;font-weight:600;}
+
+.perf-table{background:#0d1a2e;border:1px solid #1e3a5f;border-radius:12px;overflow:hidden;}
+.perf-head{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;padding:12px 18px;background:#0a1628;font-size:11px;color:#4a5568;text-transform:uppercase;letter-spacing:0.5px;}
+.perf-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;padding:14px 18px;border-top:1px solid #0a1628;font-size:13px;align-items:center;transition:background 0.15s;}
+.perf-row:hover{background:rgba(37,211,102,0.03);}
+.perf-name{font-weight:600;color:#e2e8f0;}
+.perf-sent{color:#4a5568;}
+.perf-stat{color:#94a3b8;}
+.perf-stat.good{color:#25D366;font-weight:600;}
+
+.period-btns{display:flex;gap:8px;}
+.period-btn{background:#0d1a2e;border:1px solid #1e3a5f;color:#4a5568;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:12px;transition:all 0.2s;}
+.period-btn.active{background:rgba(37,211,102,0.1);border-color:rgba(37,211,102,0.3);color:#25D366;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div style="display:flex;align-items:center;">
+    <div class="app-name">Wave<span>Link</span></div>
+    <div class="app-tag">WhatsApp Automation Platform</div>
+  </div>
+  <div class="live-badge"><div class="live-dot"></div> All Systems Live</div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="showTab(0)">Affiliate Journey</button>
+  <button class="tab" onclick="showTab(1)">Segmentation</button>
+  <button class="tab" onclick="showTab(2)">Broadcast</button>
+  <button class="tab" onclick="showTab(3)">Performance</button>
+</div>
+
+<!-- TAB 1: JOURNEY -->
+<div class="panel active" id="panel-0">
+  <div class="journey-header">
+    <div>
+      <div class="section-title">Affiliate Onboarding Journey</div>
+      <div class="section-sub">30-day automated sequence — from signup to Elite Tier activation</div>
+    </div>
+    <button class="btn-sim" id="simBtn" onclick="simulateJourney()">&#9654; Simulate New Affiliate</button>
+  </div>
+
+  <div class="timeline" id="tlContainer"></div>
+
+  <div class="journey-body">
+    <div class="journey-left">
+      <div class="stage-card">
+        <div class="stage-title" id="stTitle"></div>
+        <div class="stage-row">
+          <div class="stage-row-lbl">Trigger</div>
+          <div class="stage-row-val" id="stTrigger"></div>
+        </div>
+        <div class="stage-row">
+          <div class="stage-row-lbl">Automation</div>
+          <div class="stage-row-val"><span class="tag-pill" id="stTag"></span></div>
+        </div>
+        <div class="meta-check">&#10003;&nbsp; Meta Template Approved &nbsp;&nbsp; &#10003;&nbsp; Opt-in Verified for All Recipients</div>
+      </div>
+      <div class="stack-card">
+        <div class="stack-label">Automation Stack</div>
+        <div class="stack-pills">
+          <span class="stack-pill">ManyChat</span>
+          <span class="stack-pill">Make.com</span>
+          <span class="stack-pill">WhatsApp Business API</span>
+          <span class="stack-pill">Respond.io</span>
+          <span class="stack-pill">GoHighLevel</span>
+          <span class="stack-pill">Wati</span>
+        </div>
+      </div>
+    </div>
+    <div class="journey-right">
+      <div class="phone-wrap">
+        <div class="phone">
+          <div class="phone-header">
+            <div class="phone-avatar">W</div>
+            <div>
+              <div class="phone-name">WaveLink Business</div>
+              <div class="phone-status">online</div>
+            </div>
+          </div>
+          <div class="phone-msgs" id="phoneMsgs">
+            <div class="typing" id="typingEl">
+              <div class="tdot"></div><div class="tdot"></div><div class="tdot"></div>
+            </div>
+          </div>
+          <div class="phone-input-bar">
+            <div class="phone-input-box">Type a message</div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:#1e3a5f;text-align:center;margin-top:10px;">Click any stage to preview the message</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: SEGMENTATION -->
+<div class="panel" id="panel-1">
+  <div class="seg-header">
+    <div>
+      <div class="section-title">Affiliate Segmentation</div>
+      <div class="section-sub">Affiliates move automatically between stages based on behavior — no manual sorting</div>
+    </div>
+    <button class="btn-reengage" onclick="fireReengage()">Fire Re-engagement Sequence</button>
+  </div>
+  <div class="seg-board" id="segBoard"></div>
+</div>
+
+<!-- TAB 3: BROADCAST -->
+<div class="panel" id="panel-2">
+  <div style="margin-bottom:24px;">
+    <div class="section-title">Broadcast Center</div>
+    <div class="section-sub">Send targeted messages to any segment — Meta-compliant, rate-limited, opt-in verified</div>
+  </div>
+  <div class="bc-grid">
+    <div class="bc-panel">
+      <div class="bc-title">1. Select Audience</div>
+      <div id="aoContainer"></div>
+      <div class="recipient-bar">
+        <div>
+          <div class="recipient-num" id="recipNum">247</div>
+          <div class="recipient-lbl">recipients selected</div>
+        </div>
+        <div style="font-size:12px;color:#25D366;font-weight:600;">&#10003; All opted in</div>
+      </div>
+      <div style="margin-top:18px;">
+        <div class="bc-title" style="margin-bottom:4px;">2. Choose Template</div>
+        <div class="tmpl-grid" id="tmplContainer"></div>
+      </div>
+    </div>
+    <div class="bc-panel">
+      <div class="bc-title">3. Review &amp; Send</div>
+      <div class="compliance-block">
+        <div class="cc-item"><div class="cc-icon">&#10003;</div> Meta Business API — Template Approved</div>
+        <div class="cc-item"><div class="cc-icon">&#10003;</div> Opt-in Verified for All Recipients</div>
+        <div class="cc-item"><div class="cc-icon">&#10003;</div> Rate Limit: 2.4s spacing — Anti-spam Compliant</div>
+      </div>
+      <div class="msg-preview" id="msgPreview"></div>
+      <button class="btn-send" onclick="sendBroadcast()">Send Broadcast</button>
+      <div class="prog-wrap" id="progWrap">
+        <div class="prog-bg"><div class="prog-fill" id="progFill"></div></div>
+        <div class="prog-text" id="progText">Sending...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4: PERFORMANCE -->
+<div class="panel" id="panel-3">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+    <div>
+      <div class="section-title">Performance Dashboard</div>
+      <div class="section-sub">Active affiliate cohort — real-time metrics</div>
+    </div>
+    <div class="period-btns">
+      <button class="period-btn" onclick="setPeriod(this)">7d</button>
+      <button class="period-btn active" onclick="setPeriod(this)">30d</button>
+      <button class="period-btn" onclick="setPeriod(this)">90d</button>
+    </div>
+  </div>
+  <div class="metrics-grid">
+    <div class="metric-card hi">
+      <div class="metric-val">61%</div>
+      <div class="metric-lbl">Activation Rate</div>
+      <div class="metric-trend trend-up">&#8593; +38pts from 23% baseline</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-val">78%</div>
+      <div class="metric-lbl">30-Day Retention</div>
+      <div class="metric-trend trend-up">&#8593; +37pts from 41% baseline</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-val">34%</div>
+      <div class="metric-lbl">Re-engagement Rate</div>
+      <div class="metric-trend trend-up">&#8593; +26pts from 8% baseline</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-val">4.2m</div>
+      <div class="metric-lbl">Avg Response Time</div>
+      <div class="metric-trend" style="color:#53bdeb;">&#8595; down from 8.7hr manual avg</div>
+    </div>
+  </div>
+  <div class="ba-section">
+    <div class="ba-head">Before vs After Automation</div>
+    <div class="ba-row"><div class="ba-row-header"><span>Activation Rate</span><span style="color:#25D366;font-weight:700;">61% <span style="color:#64748b;font-weight:400;font-size:11px;">was 23%</span></span></div><div class="ba-bars"><div class="ba-bar-row"><div class="ba-bar-label">Before</div><div class="ba-bar-bg"><div class="ba-bar-fill" style="width:23%;background:#1e3a5f;"></div></div><div class="ba-bar-pct" style="color:#4a5568;">23%</div></div><div class="ba-bar-row"><div class="ba-bar-label" style="color:#25D366;">After</div><div class="ba-bar-bg"><div class="ba-bar-fill" style="width:61%;background:#25D366;"></div></div><div class="ba-bar-pct" style="color:#25D366;font-weight:700;">61%</div></div></div></div><div class="ba-row"><div class="ba-row-header"><span>30-Day Retention</span><span style="color:#25D366;font-weight:700;">78% <span style="color:#64748b;font-weight:400;font-size:11px;">was 41%</span></span></div><div class="ba-bars"><div class="ba-bar-row"><div class="ba-bar-label">Before</div><div class="ba-bar-bg"><div class="ba-bar-fill" style="width:41%;background:#1e3a5f;"></div></div><div class="ba-bar-pct" style="color:#4a5568;">41%</div></div><div class="ba-bar-row"><div class="ba-bar-label" style="color:#25D366;">After</div><div class="ba-bar-bg"><div class="ba-bar-fill" style="width:78%;background:#25D366;"></div></div><div class="ba-bar-pct" style="color:#25D366;font-weight:700;">78%</div></div></div></div><div class="ba-row"><div class="ba-row-header"><span>Re-engagement Rate</span><span style="color:#25D366;font-weight:700;">34% <span style="color:#64748b;font-weight:400;font-size:11px;">was 8%</span></span></div><div class="ba-bars"><div class="ba-bar-row"><div class="ba-bar-label">Before</div><div class="ba-bar-bg"><div class="ba-bar-fill" style="width:8%;background:#1e3a5f;"></div></div><div class="ba-bar-pct" style="color:#4a5568;">8%</div></div><div class="ba-bar-row"><div class="ba-bar-label" style="color:#25D366;">After</div><div class="ba-bar-bg"><div class="ba-bar-fill" style="width:34%;background:#25D366;"></div></div><div class="ba-bar-pct" style="color:#25D366;font-weight:700;">34%</div></div></div></div>
+  </div>
+  <div class="perf-table">
+    <div class="perf-head">
+      <div>Campaign</div><div>Sent</div><div>Opened</div><div>Clicked</div><div>Converted</div>
+    </div>
+    <div class="perf-row"><div class="perf-name">Welcome Series</div><div class="perf-sent">247</div><div class="perf-stat good">91%</div><div class="perf-stat">67%</div><div class="perf-stat">43%</div></div><div class="perf-row"><div class="perf-name">Day 3 Check-In</div><div class="perf-sent">189</div><div class="perf-stat good">84%</div><div class="perf-stat">58%</div><div class="perf-stat">37%</div></div><div class="perf-row"><div class="perf-name">Re-engagement</div><div class="perf-sent">89</div><div class="perf-stat good">72%</div><div class="perf-stat">41%</div><div class="perf-stat">18%</div></div><div class="perf-row"><div class="perf-name">Event Broadcast</div><div class="perf-sent">412</div><div class="perf-stat good">88%</div><div class="perf-stat">61%</div><div class="perf-stat">N/A</div></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- FOOTER -->
+<div style="text-align:center;padding:18px;font-size:12px;color:#1e3a5f;border-top:1px solid #0a1628;margin-top:20px;">
+  Built with WhatsApp Business API &bull; ManyChat &bull; Make.com &bull; Respond.io &mdash; Portfolio Demo &mdash; AI Automation Specialist
+</div>
+
+<script>
+var stages = [{"day":"Day 0","label":"Welcome","trigger":"Affiliate signs up","tag":"ManyChat Trigger","tagColor":"#25D366","messages":[{"s":"bot","t":"Welcome to the team! You are now officially part of our affiliate family."},{"s":"bot","t":"Here is your unique referral link: yourbrand.com/ref/sarah — it tracks every click and conversion automatically."},{"s":"bot","t":"Watch the 3-min onboarding video first — it covers your commission rate, payment schedule, and the content formats that convert best."},{"s":"user","t":"Just watched it. This looks amazing!"},{"s":"bot","t":"Love the energy! Any questions, just reply here. First payout processes automatically when you hit $50."}]},{"day":"Day 1","label":"Training Drop","trigger":"24 hours after signup","tag":"Drip Sequence","tagColor":"#3b82f6","messages":[{"s":"bot","t":"Day 1 resource drop! Our top affiliates all started with 3 content formats: short-form video, testimonial posts, and story sequences."},{"s":"bot","t":"Full training library: yourbrand.com/affiliates/training"},{"s":"bot","t":"Quick question — which platform are you planning to promote on first?"},{"s":"user","t":"Instagram and TikTok"},{"s":"bot","t":"Perfect! Check folder 3 in the training library — done-for-you caption templates and hooks for both."}]},{"day":"Day 3","label":"Check-In","trigger":"3 days — no link shared yet","tag":"Behavior Trigger","tagColor":"#f59e0b","messages":[{"s":"bot","t":"Checking in! Have you shared your link yet?"},{"s":"bot","t":"Affiliates who post in their first 3 days earn 40% more in their first month on average."},{"s":"bot","t":"Need help? Reply YES and I will send our top 3 ready-to-post content templates."},{"s":"user","t":"YES please!"},{"s":"bot","t":"Here you go: yourbrand.com/templates — hook, body, and CTA already written. Just add your face and post."}]},{"day":"Day 7","label":"Campaign Push","trigger":"7 days after signup","tag":"Drip Sequence","tagColor":"#3b82f6","messages":[{"s":"bot","t":"One week in! Time for your first campaign push."},{"s":"bot","t":"Our current top offer is converting at 4.2% from cold traffic. Your tracking link is live in your dashboard."},{"s":"bot","t":"Tip: add your personal story to the first 5 seconds. Affiliates who do this see a 2x lift in click-through rate."},{"s":"user","t":"Just posted my first video. Fingers crossed!"},{"s":"bot","t":"Clicks usually appear within the hour — watch your dashboard. Go get it!"}]},{"day":"Day 14","label":"At-Risk Check","trigger":"14 days — no activity detected","tag":"Re-engagement","tagColor":"#ef4444","messages":[{"s":"bot","t":"We noticed you have not shared your link yet — totally normal for week 2, no pressure."},{"s":"bot","t":"Here is what is working for top affiliates right now: yourbrand.com/tips — takes 5 minutes to set up."},{"s":"bot","t":"Want me to send a done-for-you caption you can post today?"},{"s":"user","t":"Yeah that would actually help a lot"},{"s":"bot","t":"Here is your ready-to-post caption: yourbrand.com/caption-kit. Copy, paste, tag your link. Let me know how it performs!"}]},{"day":"Day 30","label":"Milestone Review","trigger":"30-day anniversary","tag":"Milestone Reward","tagColor":"#8b5cf6","messages":[{"s":"bot","t":"30 days with us — congratulations!"},{"s":"bot","t":"Your performance: 247 link clicks   |   12 conversions   |   $340 commission earned"},{"s":"bot","t":"You are in the top 30% of new affiliates. Next milestone: 25 conversions unlocks Elite Tier — higher commission and exclusive campaigns."},{"s":"user","t":"Wow I did not realize I was doing that well!"},{"s":"bot","t":"Elite Tier = 35% commission (vs 25% now) + early product access + dedicated account manager. You are 13 conversions away. Want to hop on a 15-min strategy call this week?"}]}];
+var colData = {"newAff":[{"name":"Sarah K.","joined":"Apr 30","lastActive":"Today","seq":"Welcome Sequence"},{"name":"Marcus T.","joined":"May 1","lastActive":"Yesterday","seq":"Training Drop"},{"name":"Priya M.","joined":"May 2","lastActive":"Today","seq":"Welcome Sequence"}],"active":[{"name":"James L.","joined":"Apr 15","lastActive":"Today","seq":"Campaign Push","rev":"$1,240"},{"name":"Elena V.","joined":"Apr 8","lastActive":"Yesterday","seq":"Campaign Push","rev":"$890"},{"name":"David H.","joined":"Apr 20","lastActive":"Today","seq":"Campaign Push","rev":"$560"},{"name":"Aisha B.","joined":"Apr 18","lastActive":"2 days ago","seq":"Campaign Push","rev":"$2,100"}],"atRisk":[{"name":"Tom W.","joined":"Apr 8","lastActive":"Apr 15","seq":"At-Risk Check"},{"name":"Nina C.","joined":"Apr 5","lastActive":"Apr 14","seq":"At-Risk Check"}],"dormant":[{"name":"Ryan P.","joined":"Mar 20","lastActive":"Mar 28","seq":"Re-engagement"},{"name":"Zoe F.","joined":"Mar 15","lastActive":"Mar 22","seq":"Re-engagement"}]};
+
+var curStage = 0;
+var simRunning = false;
+var simTimer = null;
+
+// Tab switching
+function showTab(idx) {
+  document.querySelectorAll(".panel").forEach(function(p, i) { p.classList.toggle("active", i === idx); });
+  document.querySelectorAll(".tab").forEach(function(t, i) { t.classList.toggle("active", i === idx); });
+}
+
+// Timeline
+function buildTimeline() {
+  var c = document.getElementById("tlContainer");
+  c.innerHTML = "";
+  stages.forEach(function(s, i) {
+    var cls = "tl-node" + (i < curStage ? " done" : "") + (i === curStage ? " active" : "");
+    var n = document.createElement("div");
+    n.className = cls;
+    n.onclick = (function(idx) { return function() { setStage(idx); }; })(i);
+    n.innerHTML = '<div class="tl-circle">' + (i + 1) + '</div>' +
+      '<div class="tl-label">' + s.label + '</div>' +
+      '<div class="tl-day">' + s.day + '</div>';
+    c.appendChild(n);
+  });
+}
+
+// Set stage
+function hexRgba(hex, a) {
+  var r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  return "rgba(" + r + "," + g + "," + b + "," + a + ")";
+}
+
+function setStage(idx) {
+  curStage = idx;
+  buildTimeline();
+  var s = stages[idx];
+  document.getElementById("stTitle").textContent = s.day + ": " + s.label;
+  document.getElementById("stTrigger").textContent = s.trigger;
+  var tEl = document.getElementById("stTag");
+  tEl.textContent = s.tag;
+  tEl.style.background = hexRgba(s.tagColor, 0.12);
+  tEl.style.color = s.tagColor;
+  tEl.style.borderColor = hexRgba(s.tagColor, 0.3);
+  showMsgs(s.messages);
+}
+
+function showMsgs(msgs) {
+  var c = document.getElementById("phoneMsgs");
+  var typing = document.getElementById("typingEl");
+  c.innerHTML = "";
+  c.appendChild(typing);
+  typing.classList.remove("show");
+  var delay = 300;
+  msgs.forEach(function(m) {
+    (function(msg, d) {
+      setTimeout(function() {
+        if (msg.s === "bot") {
+          typing.classList.add("show");
+          c.scrollTop = c.scrollHeight;
+        }
+        setTimeout(function() {
+          typing.classList.remove("show");
+          var now = new Date();
+          var ts = now.getHours() + ":" + (now.getMinutes() < 10 ? "0" : "") + now.getMinutes();
+          var el = document.createElement("div");
+          el.className = "msg " + (msg.s === "bot" ? "bot" : "user");
+          el.innerHTML = msg.t + '<div class="msg-time">' + ts + '</div>';
+          c.insertBefore(el, typing);
+          c.scrollTop = c.scrollHeight;
+        }, msg.s === "bot" ? 900 : 0);
+      }, d);
+    })(m, delay);
+    delay += m.s === "bot" ? 1600 : 900;
+  });
+}
+
+// Simulate
+function simulateJourney() {
+  if (simRunning) return;
+  simRunning = true;
+  var btn = document.getElementById("simBtn");
+  btn.disabled = true;
+  btn.textContent = "Simulating...";
+  var idx = 0;
+  function next() {
+    if (idx >= stages.length) {
+      simRunning = false;
+      btn.disabled = false;
+      btn.textContent = "Simulate New Affiliate";
+      return;
+    }
+    setStage(idx);
+    var msgDelay = 300;
+    stages[idx].messages.forEach(function(m) { msgDelay += m.s === "bot" ? 1600 : 900; });
+    idx++;
+    simTimer = setTimeout(next, msgDelay + 1200);
+  }
+  next();
+}
+
+// Segmentation board
+function buildSegBoard() {
+  var board = document.getElementById("segBoard");
+  if (!board) return;
+  var cols = [
+    { key: "newAff", title: "New Affiliates", color: "#3b82f6", seqCls: "" },
+    { key: "active", title: "Active", color: "#25D366", seqCls: "" },
+    { key: "atRisk", title: "At Risk", color: "#f59e0b", seqCls: "warn" },
+    { key: "dormant", title: "Dormant", color: "#ef4444", seqCls: "risk" }
+  ];
+  board.innerHTML = "";
+  cols.forEach(function(col) {
+    var affiliates = colData[col.key];
+    var colEl = document.createElement("div");
+    colEl.className = "seg-col";
+    var headHtml = '<div class="seg-col-head">' +
+      '<div class="seg-col-title" style="color:' + col.color + ';">' + col.title + '</div>' +
+      '<div class="seg-count">' + affiliates.length + '</div></div>';
+    colEl.innerHTML = headHtml;
+    affiliates.forEach(function(a) {
+      var isDormant = col.key === "dormant";
+      var card = document.createElement("div");
+      card.className = "aff-card" + (isDormant ? " dormant-card" : "");
+      var revHtml = a.rev ? '<div class="aff-rev">' + a.rev + '</div>' : '';
+      card.innerHTML = revHtml +
+        '<div class="aff-name">' + a.name + '</div>' +
+        '<div class="aff-meta">Joined ' + a.joined + '<br>Last active: ' + a.lastActive + '</div>' +
+        '<span class="aff-seq ' + col.seqCls + '">' + a.seq + '</span>';
+      colEl.appendChild(card);
+    });
+    board.appendChild(colEl);
+  });
+}
+
+function fireReengage() {
+  document.querySelectorAll(".dormant-card").forEach(function(c) {
+    c.classList.add("firing");
+    setTimeout(function() { c.classList.remove("firing"); }, 2400);
+  });
+  showToast("Re-engagement sequence fired — 2 affiliates will receive the at-risk message within 30 seconds");
+}
+
+function showToast(msg) {
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(function() { t.classList.remove("show"); }, 3800);
+}
+
+// Broadcast
+var selAudience = 0;
+var selTmpl = 0;
+var aoData = [
+  { lbl: "All Affiliates", cnt: 247 },
+  { lbl: "Active Affiliates Only", cnt: 156 },
+  { lbl: "Customers", cnt: 1840 },
+  { lbl: "Custom Segment", cnt: 89 }
+];
+var tmplData = [
+  { name: "Promo Broadcast", tag: "Marketing", msg: "Hey [Name]! We just launched something big. For the next 48 hours only, our flagship course is 40% off — and your commission just doubled. Your link: [LINK]. Share it today." },
+  { name: "Event Invite", tag: "Event", msg: "Hey [Name]! Live training session this Friday at 3pm EST — affiliate strategies working RIGHT NOW. Register: [LINK]. Reply GOING to confirm your spot." },
+  { name: "Re-engagement", tag: "Retention", msg: "We have not heard from you in a while. Something new just dropped that you will want to see: [LINK]. Takes 2 minutes to check out." },
+  { name: "Milestone Alert", tag: "Milestone", msg: "Big news [Name] — you just hit a milestone! Check your dashboard to see your updated commission rate and what you unlocked. You are in the top tier now." }
+];
+
+function buildBroadcast() {
+  var ao = document.getElementById("aoContainer");
+  var tc = document.getElementById("tmplContainer");
+  if (!ao || !tc) return;
+  ao.innerHTML = "";
+  aoData.forEach(function(a, i) {
+    var el = document.createElement("div");
+    el.className = "ao-item" + (i === selAudience ? " sel" : "");
+    el.onclick = (function(idx) { return function() { pickAudience(idx); }; })(i);
+    el.innerHTML = '<div class="ao-radio"></div><div class="ao-lbl">' + a.lbl + '</div><div class="ao-cnt">' + a.cnt + '</div>';
+    ao.appendChild(el);
+  });
+  tc.innerHTML = "";
+  tmplData.forEach(function(t, i) {
+    var el = document.createElement("div");
+    el.className = "tmpl-card" + (i === selTmpl ? " sel" : "");
+    el.onclick = (function(idx) { return function() { pickTmpl(idx); }; })(i);
+    el.innerHTML = '<div class="tmpl-card-name">' + t.name + '</div><div class="tmpl-card-tag">' + t.tag + '</div>';
+    tc.appendChild(el);
+  });
+  updatePreview();
+}
+
+function pickAudience(idx) {
+  selAudience = idx;
+  document.getElementById("recipNum").textContent = aoData[idx].cnt;
+  document.querySelectorAll(".ao-item").forEach(function(el, i) { el.classList.toggle("sel", i === idx); });
+}
+
+function pickTmpl(idx) {
+  selTmpl = idx;
+  document.querySelectorAll(".tmpl-card").forEach(function(el, i) { el.classList.toggle("sel", i === idx); });
+  updatePreview();
+}
+
+function updatePreview() {
+  var p = document.getElementById("msgPreview");
+  if (!p) return;
+  var msg = tmplData[selTmpl].msg;
+  p.innerHTML = msg.replace(/\[Name\]/g, '<span class="hl">[Name]</span>').replace(/\[LINK\]/g, '<span class="hl">[LINK]</span>');
+}
+
+function sendBroadcast() {
+  var pw = document.getElementById("progWrap");
+  var fill = document.getElementById("progFill");
+  var text = document.getElementById("progText");
+  var total = aoData[selAudience].cnt;
+  pw.classList.add("show");
+  var sent = 0;
+  var iv = setInterval(function() {
+    sent = Math.min(sent + Math.ceil(total / 38), total);
+    var pct = Math.round(sent / total * 100);
+    fill.style.width = pct + "%";
+    text.textContent = sent + " of " + total + " delivered (" + pct + "%)";
+    if (sent >= total) {
+      clearInterval(iv);
+      text.textContent = "Broadcast complete — " + total + " messages delivered successfully";
+    }
+  }, 55);
+}
+
+function setPeriod(btn) {
+  document.querySelectorAll(".period-btn").forEach(function(b) { b.classList.remove("active"); });
+  btn.classList.add("active");
+}
+
+// Init
+buildTimeline();
+setStage(0);
+buildSegBoard();
+buildBroadcast();
+</script>
+</body>
+</html>
